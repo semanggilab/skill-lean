@@ -1,0 +1,37 @@
+name: promotion-gate
+on: [pull_request]
+permissions: { contents: read }
+env:
+  PROD_BRANCH: master # sesuaikan profil
+  DEV_BRANCH: develop
+  STG_BRANCH: staging
+  BRANCH_NS: ""
+  CUSTOM_ENV_BRANCHES: ""
+  VERIFY_BASE: ""
+  VERIFY_FAST_CMD: ""
+  VERIFY_AFFECTED_CMD: ""
+  VERIFY_FULL_CMD: ""
+  VERIFY_COMMIT_EXTRA: ""
+  VERIFY_STRICT: "0"
+  DIRECT_LANE_PATHS: ""
+  DIRECT_LANE_USERS: ""
+  # DIRECT_LANE_KEY disimpan sebagai secret platform bila digunakan.
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, ref: "${{ github.event.pull_request.head.sha }}" }
+      - run: git fetch origin --quiet "+refs/heads/*:refs/remotes/origin/*"
+      - env:
+          PR_HEAD: ${{ github.head_ref }}
+          PR_BASE: ${{ github.base_ref }}
+        run: |
+          for script in verify promotion-gate; do
+            if git show "origin/$PR_BASE:scripts/$script.sh" > "$RUNNER_TEMP/$script.sh"; then :; else
+              echo "PERINGATAN: $script.sh belum ada di target; memakai sumber bootstrap"
+              cp "scripts/$script.sh" "$RUNNER_TEMP/$script.sh"
+            fi
+          done
+          bash "$RUNNER_TEMP/verify.sh" ci
+          bash "$RUNNER_TEMP/promotion-gate.sh" "$PR_HEAD" "$PR_BASE"

@@ -1,0 +1,45 @@
+# Model dan effort
+
+`criticality` mengukur akibat kesalahan: high untuk area risiko profil (mis. protocol, signing, registry, skema, lock, CI, keamanan, migrasi); medium untuk perilaku pengguna atau data persisten; low untuk docs dan baca-saja. `class = max(criticality, kompleksitas)`. Label task: `- [ ] 1. \`class:medium criticality:medium\` ...`; tanpa label medium. Deteksi sub-tugas lagi: `max(class task, deteksi sub)`; baca-saja murni boleh satu class lebih rendah, minimum low.
+
+Gunakan tabel `model_candidates` profil untuk kandidat dan pasangan reviewer lintas keluarga.
+
+Cadangan hanya untuk menyusun arsitektur atau atas permintaan eksplisit. High boleh memakai tier medium bila profil menyatakan, tanpa mengurangi verifikasi. Orkestrator bekerja sendiri hanya bila memenuhi kandidat class/effort dan menang pembagian beban; selain itu delegate dengan target dan opsi effort eksplisit, bila harness dan otorisasi mengizinkan. T3: periksa `orchestrator_capabilities` sebelum delegate pertama, ulangi setelah error/pergantian provider, pilih hanya enabled dan `canRunChildTask`; lainnya periksa model, provider dan effort tersedia. Tidak ada kandidat medium/high: berhenti dan tanya; low boleh dikerjakan orkestrator. Kegagalan kuota/auth: pilih kandidat selevel lain.
+
+Provider ekuivalen dapat memakai ID berprefiks dan nama opsi effort berbeda; verifikasi keduanya secara eksplisit. Perpindahan provider tetap handoff walau keluarga model sama. Saat limit dan pemilik meminta pindah, pilih kandidat selevel, bukan cadangan. Batas handoff antar provider default 3 per change/pekerjaan; handoff berikutnya dilarang. Pergantian model dalam sesi dan keluarga dengan konteks utuh tidak dihitung. Sebelum handoff simpan tasks, run-log dan WIP tervalidasi; sesi baru rekonsiliasi state, bukan hanya ingatan.
+
+Pool `.agents/model-pool.json` (atau profil): satu entri per subagen aktif berisi id, model, effort, holder, class, started_at, updated_at; lepaskan saat selesai, prune setelah 24 jam. Buang kandidat yang terkena limit, pilih beban aktif terendah, seri pilih keluarga berbeda dari orkestrator, lalu pilih bebas dan catat alasan. Filter ketersediaan dan reviu dulu. Satu kandidat class tertinggi menjalankan seluruh batch; bila limit pindahkan sisa ke kandidat selevel. Pool tak terbaca/ditulis: lanjutkan aturan biasa dan sebutkan.
+
+Reviu independen class sama dan keluarga berbeda dari penulis; bila tak tersedia, umumkan satu-model. Dua kegagalan sama naik satu class; high gagal dua kali pada tier medium: berhenti dan tanya, cadangan perlu izin eksplisit. Tiga kegagalan sama tetap BLOCKED. Kalibrasi class dari dampak dan hasil nyata, jangan turunkan class tanpa keputusan pemilik. Run-log mencatat class task/sub, alasan deteksi, model/effort, hasil, verifikasi, intervensi dan handoff bernomor.
+
+## Definisi dan pemilihan
+
+| Tingkat | Criticality | Kompleksitas |
+|---|---|---|
+| low | Dokumen, format, eksplorasi baca-saja | Langkah sederhana dan jelas |
+| medium | Perilaku pengguna atau data persisten | Beberapa komponen atau keputusan |
+| high | Protocol, signing, registry, skema, lock, CI, keamanan, migrasi | Integrasi rumit atau ketidakpastian tinggi |
+
+Class adalah maksimum keduanya; kompleksitas tidak menurunkan criticality. Gunakan `model_candidates` profil dan saring reviewer yang berbeda keluarga sebelum pembagian beban.
+
+Hasil deteksi ulang sub-tugas wajib ditulis di brief subagen dan run-log. Bila harness tidak dapat menjalankan kandidat class, gunakan kandidat yang dapat dijalankan; bila tidak ada, catat di run-log dan tanyakan (BLOCKED.md saat goal aktif). Permintaan mengaktifkan atau memakai provider wajib melalui pemeriksaan ketersediaan harness: provider yang tidak muncul atau disabled tidak boleh dipakai meski tercantum di tabel. Handoff keempat tidak dilakukan: lanjutkan dengan kandidat yang masih dapat berjalan dan tunggu kuota pulih, atau berhenti dan tanya.
+
+## Delegasi per harness
+
+- T3: `orchestrator_capabilities` sebelum delegate pertama, ulang setelah error atau perubahan provider; `delegate_task` dengan `target.providerInstanceId`, `target.model`, dan `target.options` eksplisit. Default katalog dapat melanggar effort tabel.
+- Claude: `Agent` dengan parameter `model`; periksa effort dan ketersediaan.
+- Codex: `spawn_agent` dengan model dan effort eksplisit bila diperlukan dan diizinkan.
+- Provider ekuivalen: misalnya model ber-ID prefix provider lain dapat memakai opsi `effort`, bukan `thought_level`. Verifikasi ID dan nama opsi; model tanpa opsi effort yang diperlukan tidak memenuhi syarat.
+
+## Perpindahan dan pool
+
+Switch in-session dengan konteks utuh tidak dihitung sebagai handoff; pindah provider membuat sesi baru dengan handoff berbudget terbatas dan tanpa jaminan seluruh lampiran/state native ikut. Simpan task, run-log, bukti dan commit WIP tervalidasi dulu; penerima rekonsiliasi. Handoff maksimum sesuai profil, default tiga.
+
+Pool array JSON: `id`, `model`, `effort`, `holder`, `class`, `started_at`, `updated_at`. `scripts/model-pool.sh` menyediakan acquire, touch, list, release dan prune; touch berkala, lepaskan saat selesai; lebih dari 24 jam boleh dipangkas.
+
+1. Saring ketersediaan, ketentuan reviewer dan limit.
+2. Pilih beban aktif terendah.
+3. Seri: pilih keluarga berbeda dari orkestrator.
+4. Masih seri: pilih dan catat alasan.
+
+Satu pemenang class tertinggi menjalankan batch; bila limit, sisa berpindah ke kandidat selevel. Pool tidak tersedia: lanjut aturan biasa dan ungkapkan. Dua kegagalan sama naik class; high gagal dua kali pada tier medium berhenti dan tanya. Tiga kegagalan sama menjadi BLOCKED. Run-log mencatat semua pemilihan, deteksi, verifikasi, intervensi dan nomor handoff.

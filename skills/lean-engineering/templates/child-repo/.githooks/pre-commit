@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Disalin dari skill lean-engineering: .githooks/pre-commit.
+# Aktifkan sekali per clone: git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/verify.sh" commit

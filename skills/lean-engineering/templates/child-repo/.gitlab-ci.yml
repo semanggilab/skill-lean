@@ -1,0 +1,92 @@
+# Disalin dari skill lean-engineering: .gitlab-ci.yml (GIT_WORKFLOW.md bagian 4).
+# CI saja: pemeriksaan berkas yang berubah + gerbang promosi pada MR. Belum ada tahap deploy
+# (belum ada artefak atau infrastruktur); tambahkan per cabang environment saat ada.
+stages: [verify, gate, direct]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+default:
+  image: alpine:3.21
+  before_script:
+    - apk add --no-cache git bash
+    - git fetch origin --quiet "+refs/heads/*:refs/remotes/origin/*"
+
+variables:
+  GIT_DEPTH: "0"
+  PROD_BRANCH: "master" # sesuaikan profil
+  DEV_BRANCH: "develop"
+  STG_BRANCH: "staging"
+  BRANCH_NS: ""
+  CUSTOM_ENV_BRANCHES: ""
+  VERIFY_BASE: ""
+  VERIFY_FAST_CMD: ""
+  VERIFY_AFFECTED_CMD: ""
+  VERIFY_FULL_CMD: ""
+  VERIFY_COMMIT_EXTRA: ""
+  VERIFY_STRICT: "0"
+  DIRECT_LANE_PATHS: ""
+  DIRECT_LANE_USERS: ""
+  # DIRECT_LANE_KEY: atur sebagai variabel file terlindungi di platform, jangan isi di sini
+
+verify:
+  stage: verify
+  script:
+    - |
+      target="${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-${CI_COMMIT_BRANCH:-}}"
+      if [ -n "$target" ] && git show "origin/$target:scripts/verify.sh" > /tmp/verify-gate.sh; then :; else
+        echo "PERINGATAN: verify.sh belum ada di target; memakai sumber bootstrap"
+        cp scripts/verify.sh /tmp/verify-gate.sh
+      fi
+      bash /tmp/verify-gate.sh ci
+
+# Jalur normal: gerbang promosi. MR berlabel `direct` memakai jalur langsung di bawah (CICD.md bagian 6).
+promotion-gate:
+  stage: gate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)direct(,|$)/
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - |
+      if git show "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:scripts/promotion-gate.sh" > /tmp/promotion-gate.sh; then :; else
+        echo "PERINGATAN: promotion-gate.sh belum ada di target; memakai sumber bootstrap"
+        cp scripts/promotion-gate.sh /tmp/promotion-gate.sh
+      fi
+      bash /tmp/promotion-gate.sh "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+
+# Jalur langsung: hanya berkas alat/CI/config/skrip/docs (allowlist di scripts/direct-lane.sh).
+direct-lane-check:
+  stage: gate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)direct(,|$)/
+  script:
+    - |
+      if git show "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:scripts/direct-lane.sh" > /tmp/direct-lane.sh; then :; else
+        echo "PERINGATAN: direct-lane.sh belum ada di target; memakai sumber bootstrap"
+        cp scripts/direct-lane.sh /tmp/direct-lane.sh
+      fi
+      bash /tmp/direct-lane.sh check
+
+# Manual: pemilik menekan "play" = persetujuan tertulis. Kunci deploy key hanya diterima job di environment direct-lane.
+direct-lane-merge:
+  stage: direct
+  needs: [verify, direct-lane-check]
+  environment: direct-lane
+  before_script:
+    - apk add --no-cache git bash openssh-client
+    - git fetch origin --quiet "+refs/heads/*:refs/remotes/origin/*"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)direct(,|$)/
+      when: manual
+  script:
+    - |
+      if git show "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:scripts/direct-lane.sh" > /tmp/direct-lane.sh; then :; else
+        echo "PERINGATAN: direct-lane.sh belum ada di target; memakai sumber bootstrap"
+        cp scripts/direct-lane.sh /tmp/direct-lane.sh
+      fi
+      bash /tmp/direct-lane.sh merge
