@@ -12,6 +12,7 @@ repos:
     hook_exempt: false
     branch_namespace: ''
     adopt: full # full | process-only | none
+    link: independent # independent (repo mandiri di bawah root, tanpa gitlink) | submodule (gitlink di root)
     verify: {commit: TBD, ci: TBD, fast: TBD, affected: TBD, full: TBD}
 opening_documents: [TBD]
 status_tracker: TBD

@@ -4,8 +4,11 @@ trap 'rc=$?; echo "EXIT=$rc"' EXIT
 python3 - "$@" <<'PY'
 import datetime as dt, json, os, pathlib, sys, tempfile, fcntl
 import subprocess
+cwd=pathlib.Path.cwd()
+prof=next((d for d in [cwd,*cwd.parents] if (d/'LEAN-PROFILE.md').is_file()), None)  # root workspace, bukan repo anak
 root=subprocess.run(['git','rev-parse','--show-toplevel'],capture_output=True,text=True)
-p=pathlib.Path(os.environ.get('MODEL_POOL_FILE') or str(pathlib.Path(root.stdout.strip() if root.returncode == 0 else os.getcwd()) / '.agents/model-pool.json'))
+base=prof or (pathlib.Path(root.stdout.strip()) if root.returncode == 0 else cwd)
+p=pathlib.Path(os.environ.get('MODEL_POOL_FILE') or str(base / '.agents/model-pool.json'))
 a=sys.argv[1:]
 if not a: print('usage: model-pool.sh list|acquire|touch|release|prune'); sys.exit(64)
 try:

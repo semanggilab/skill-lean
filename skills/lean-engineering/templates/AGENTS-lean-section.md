@@ -8,7 +8,8 @@ Instruksi pengguna dan kebijakan tingkat lebih tinggi berlaku. Profil proyek:
 - Root adalah dokumentasi/koordinasi bila profil menyatakannya.
 - Branch root dan aturan commit mengikuti profil root.
 - Repo anak dikerjakan hanya jika diotorisasi.
-- Gitlink hanya menunjuk commit anak yang sudah dipush dan diverifikasi.
+- Repo anak boleh mandiri atau submodule (`link` di profil); root tidak wajib repo git.
+- Bila submodule: gitlink hanya menunjuk commit anak yang sudah dipush dan diverifikasi.
 - Keluaran graf dan pool model tidak di-commit.
 - Periksa tautan berubah dan `git diff --check` sebelum commit.
 

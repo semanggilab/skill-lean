@@ -30,5 +30,7 @@ for repo in ${repos[@]+"${repos[@]}"}; do
   grep -E 'cabang_environment:|^[[:space:]]*(develop|staging|produksi|approval|push_checks):.*TBD' "$repo/docs/GIT_WORKFLOW.md" || :
  fi
  echo "  hooksPath: $(git -C "$repo" config --get core.hooksPath || echo default)"
+ rel=${repo#"$root"/}
+ if [ -f "$root/.gitmodules" ] && git config -f "$root/.gitmodules" --get-regexp '^submodule\..*\.path$' | cut -d ' ' -f2- | grep -qxF "$rel"; then echo '  link: submodule (gitlink)'; else echo '  link: independent (tanpa gitlink)'; fi
 done
 exit "$rc"

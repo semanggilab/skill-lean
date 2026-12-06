@@ -150,6 +150,17 @@ def remote_url(path):
     return strip_credentials(run(['git', '-C', str(path), 'remote', 'get-url', 'origin']))
 
 
+LINK_MODES = ('independent', 'submodule')
+
+
+def find_profile_root(start):
+    """Folder terdekat (start atau leluhurnya) yang memuat LEAN-PROFILE.md, atau None."""
+    for folder in [start, *start.parents]:
+        if (folder / 'LEAN-PROFILE.md').is_file():
+            return folder
+    return None
+
+
 def is_git_repo(path):
     return (Path(path) / '.git').exists()
 
@@ -790,6 +801,28 @@ class Prepare:
             path.write_text(old + sep + '\n'.join(missing) + '\n', encoding='utf-8')
         self.made(path, 'tambah ' + ', '.join(missing) + ' ke')
 
+    def ignore_independent_repos(self, repos):
+        """Root git + repo anak mandiri: tawarkan masuk .gitignore root agar tidak ter-`git add` sebagai embedded repo."""
+        if not is_git_repo(self.root):
+            return
+        todo = [r['path'] for r in repos if r.get('link') == 'independent'
+                and subprocess.run(['git', '-C', str(self.root), 'check-ignore', '-q', r['path'] + '/'],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0]
+        if not todo:
+            return
+        if not self.ui.confirm('Root adalah repo git; abaikan repo anak mandiri di .gitignore root (' + ', '.join(todo) + ')?', True):
+            print('catatan: repo anak mandiri tidak diabaikan; hati-hati `git add` di root')
+            return
+        path = self.root / '.gitignore'
+        old = read_text(path)
+        lines = ['/' + p.strip('/') + '/' for p in todo if '/' + p.strip('/') + '/' not in old.splitlines()]
+        if not lines:
+            return
+        if not self.dry:
+            sep = '' if not old or old.endswith('\n') else '\n'
+            path.write_text(old + sep + '\n'.join(lines) + '\n', encoding='utf-8')
+        self.made(path, 'abaikan repo anak mandiri ' + ', '.join(lines) + ' di')
+
     # -- (b) profil
     def scan_folders(self):
         """Subfolder langsung + path .gitmodules -> (nama terurut, {nama: url submodule})."""
@@ -832,7 +865,11 @@ class Prepare:
                                      lambda v: '' if v in PLATFORMS else 'pilih: ' + ', '.join(PLATFORMS)),
                 'hook_exempt': False,
                 'branch_namespace': ui.input('branch_namespace', '', lambda v: '' if ' ' not in v else 'tanpa spasi'),
-                'adopt': ui.choose_one('adopt', list(ADOPT_MODES), 'full')}
+                'adopt': ui.choose_one('adopt', list(ADOPT_MODES), 'full'),
+                # Cara repo anak terhubung ke root: submodule (gitlink) hanya bila terdaftar di .gitmodules;
+                # selain itu repo mandiri di bawah root. Tidak ada keharusan memakai gitlink.
+                'link': ui.choose_one('link (submodule/independent)', list(LINK_MODES),
+                                      'submodule' if name in sub_urls else 'independent')}
         modes = [('commit', 'scripts/verify.sh commit'), ('ci', 'scripts/verify.sh ci'),
                  ('fast', verify['fast']), ('affected', verify['affected']), ('full', verify['full'])]
         repo['verify'] = {mode: ui.input('verify ' + mode, default,
@@ -919,6 +956,7 @@ class Prepare:
 
     def build_profile(self):
         repos, risks, branches = self.collect_repos()
+        self.ignore_independent_repos(repos)
         print()
         risks = self.ask_risks(risks)
         envs = self.ask_environments(branches)
@@ -1251,7 +1289,20 @@ def parse_args(argv):
 def main(argv):
     skill = Path(argv[0]).resolve()
     args = parse_args(argv[1:])
-    root = Path(args.root or run(['git', 'rev-parse', '--show-toplevel']) or os.getcwd()).resolve()
+    # Root: argumen > folder ber-LEAN-PROFILE.md terdekat > root git > cwd. Root tidak harus repo git,
+    # dan repo anak tidak harus submodule-nya.
+    cwd = Path(os.getcwd()).resolve()
+    root = Path(args.root or find_profile_root(cwd) or run(['git', 'rev-parse', '--show-toplevel']) or cwd).resolve()
+    if not args.root and not find_profile_root(cwd):
+        siblings = [p for p in root.parent.iterdir() if p != root and p.is_dir() and is_git_repo(p)] if root != root.parent else []
+        has_children = (root / '.gitmodules').exists() or any(
+            p.is_dir() and not p.name.startswith('.') and is_git_repo(p) for p in root.iterdir())
+        if is_git_repo(root) and siblings and not has_children:
+            # Kemungkinan dijalankan dari dalam repo anak mandiri: root sebenarnya folder induk.
+            print(f'Root terdeteksi {root}, tetapi folder induk memuat repo lain ({", ".join(p.name for p in siblings[:5])}).')
+            print(f'Bila workspace adalah {root.parent}, jalankan: lean-prepare.sh {root.parent}')
+            print('Berhenti tanpa perubahan; sebutkan [root] secara eksplisit.')
+            return 2
     if not root.is_dir():
         print(f'Root tidak ditemukan: {root}')
         return 1

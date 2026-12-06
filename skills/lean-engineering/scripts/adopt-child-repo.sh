@@ -11,7 +11,10 @@ while [ "$#" -gt 0 ]; do
 done
 case "$mode" in full|process-only) ;; *) echo 'mode harus full atau process-only' >&2; exit 64;; esac
 [ -d "$repo" ] && git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo 'repo tidak ditemukan' >&2; exit 1; }
-root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+# Root workspace: folder ber-LEAN-PROFILE.md terdekat di atas repo; root tidak harus repo git atau superproject.
+root=""; d=$(cd "$repo/.." && pwd)
+while [ -n "$d" ]; do [ -f "$d/LEAN-PROFILE.md" ] && { root=$d; break; }; [ "$d" = / ] && break; d=$(dirname "$d"); done
+[ -n "$root" ] || root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 if [ -f "$root/LEAN-PROFILE.md" ] && python3 - "$root/LEAN-PROFILE.md" "$repo" <<'PY'
 import sys, re, os
 text=open(sys.argv[1]).read(); repo=os.path.realpath(sys.argv[2]); root=os.path.dirname(os.path.realpath(sys.argv[1]))

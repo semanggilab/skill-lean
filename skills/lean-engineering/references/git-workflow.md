@@ -1,10 +1,10 @@
 # Git, worktree dan promosi
 
-Tiga tingkat: kebijakan root, `docs/GIT_WORKFLOW.md` anak untuk detail Git, instruksi anak untuk pekerjaan lain. Bila nilai langkah TBD, berhenti dan tanya. Perubahan repo anak hanya sesuai izin pengguna; gitlink menunjuk commit anak yang sudah di-push dan diverifikasi. Lintas repo: provider/kontrak dulu, lalu consumer; verifikasi kompatibilitas.
+Tiga tingkat: kebijakan root, `docs/GIT_WORKFLOW.md` anak untuk detail Git, instruksi anak untuk pekerjaan lain. Bila nilai langkah TBD, berhenti dan tanya. Perubahan repo anak hanya sesuai izin pengguna. Repo anak boleh mandiri (`link: independent`, tanpa gitlink) atau submodule (`link: submodule`); root tidak wajib repo git. Hanya untuk submodule: gitlink menunjuk commit anak yang sudah di-push dan diverifikasi. Lintas repo: provider/kontrak dulu, lalu consumer; verifikasi kompatibilitas.
 
 Branch kerja `feature|fix|hotfix/<slug>` dari produksi remote terbaru; namespace opsional dari profil. Branch promosi `*-dev/<slug>` dari development dan `*-stg/<slug>` dari staging, cherry-pick commit terpilih dengan `-x`. Berturut-turut development → staging → produksi; tiap tahap memerlukan merge, pipeline hijau dan bukti uji environment sebelum berikutnya. Jangan squash, lompat tahap, merge branch promosi satu sama lain, force push atau `--no-verify`.
 
-Gunakan checkout utama untuk satu tugas; worktree paralel di folder profil di luar pohon root, maksimal sesuai profil; tanyakan sebelum membuat folder. Submodule detached HEAD: `git switch` ke branch kerja sebelum mengedit. Jangan ganggu perubahan yang ada. Hook pre-commit menjalankan `verify.sh commit`, kecuali repo dikecualikan profil.
+Gunakan checkout utama untuk satu tugas; worktree paralel di folder profil di luar pohon root, maksimal sesuai profil; tanyakan sebelum membuat folder. Bila repo anak submodule dan HEAD detached: `git switch` ke branch kerja sebelum mengedit. Jangan ganggu perubahan yang ada. Hook pre-commit menjalankan `verify.sh commit`, kecuali repo dikecualikan profil.
 
 Preflight sebelum branch promosi, push dan PR/MR: fetch, cek divergensi sumber, target belum bergerak, mergeability, dan target memuat produksi; catat SHA dan hasil. Konflik/divergensi: buat branch baru dari baseline terbaru dan cherry-pick; jangan mengubah branch lama secara paksa tanpa izin. `gh`/`glab` membaca status aktual; jangan menebak. Push, buka PR/MR, approve dan merge memerlukan otorisasi serta workflow yang sudah lengkap.
 
@@ -28,7 +28,7 @@ Batch fitur siap menurut dependensi dan target; `batch.md` mencatat SHA target/s
 
 Tiga ref harus dicatat: **base** adalah baseline saat cabang dibuat; **source** adalah SHA perubahan yang dipromosikan; **target** adalah cabang dan SHA tujuan. Jangan menyamakan ketiganya.
 
-Checkout utama untuk satu pekerjaan; worktree untuk pekerjaan paralel mengikuti direktori dan batas profil. Jangan ganggu perubahan yang ada. Repo anak yang berupa submodule perlu branch kerja, bukan detached HEAD; root hanya menyimpan gitlink ke commit anak yang sudah dipush dan diverifikasi. Kerjakan dan verifikasi anak, push setelah izin, baru perbarui gitlink jika diminta. Untuk perubahan lintas repo, urutkan dependensi, gunakan slug sama, verifikasi dan catat bukti setiap repo.
+Checkout utama untuk satu pekerjaan; worktree untuk pekerjaan paralel mengikuti direktori dan batas profil. Jangan ganggu perubahan yang ada. Repo anak mandiri cukup dikerjakan di repo itu; bila root juga repo git, repo anak mandiri diabaikan di `.gitignore` root agar tidak ikut ter-commit. Repo anak yang berupa submodule perlu branch kerja, bukan detached HEAD; root hanya menyimpan gitlink ke commit anak yang sudah dipush dan diverifikasi. Kerjakan dan verifikasi anak, push setelah izin, baru perbarui gitlink (submodule saja) jika diminta. Untuk perubahan lintas repo, urutkan dependensi, gunakan slug sama, verifikasi dan catat bukti setiap repo.
 
 ## Pre-commit
 
