@@ -80,8 +80,51 @@ if [[ -n $repo_output ]]; then mapfile -t repo_paths <<< "$repo_output"; fi
 if ((list)); then printf '%s\n' "${repo_paths[@]}"; exit 0; fi
 gx() { "$py" -m graphify "$@"; }
 code_out="$root/.graphify-code"
+docs_out="$root/.graphify-docs"
 run_docs() {
  echo 'AGENT_ACTION: di root proyek jalankan /graphify . --update --no-viz'
+ mkdir -p "$docs_out"
+ local p dir out graph graphs=() n
+ for p in "${repo_paths[@]}"; do
+  dir="$root/$p/docs"
+  if [[ ! -d $dir || -z $(ls -A "$dir" 2>/dev/null) ]]; then echo "-- lewati $p/docs (kosong atau belum checkout)"; continue; fi
+  out="$docs_out/$p/graphify-out"
+  mkdir -p "$out"
+  "$py" -I - "$out" <<'PY'
+import json, sys
+from pathlib import Path
+out = Path(sys.argv[1]); p = out / '.graphify_build.json'
+cfg = json.loads(p.read_text()) if p.exists() else {}
+cfg['excludes'] = ['**/graphify-out/', '**/.graphify-code/', '**/.graphify-docs/', '**/.repos/', '**/node_modules/', '**/target/', '**/build/', '**/dist/', '**/coverage/', '**/.next/']
+p.write_text(json.dumps(cfg, indent=2) + '\n')
+PY
+  graph="$out/graph.json"
+  if [[ ! -f $graph ]]; then
+   printf 'AGENT_ACTION: cd "%s" && /graphify "%s" --no-viz\n' "$docs_out/$p" "$dir"
+   continue
+  fi
+  n=$("$py" -I - "$dir" "$out" <<'PY'
+import importlib.util, shutil, sys
+from pathlib import Path
+root, out = map(Path, sys.argv[1:]); man = out / 'manifest.json'
+if not man.exists(): print(-1); raise SystemExit
+from graphify.detect import detect_incremental
+from graphify.watch import _read_build_excludes
+skip = set()
+if not shutil.which('pdftoppm'): skip.add('.pdf')
+if importlib.util.find_spec('docx') is None: skip.update(('.docx', '.doc'))
+r = detect_incremental(root, manifest_path=str(man), extra_excludes=_read_build_excludes(out))
+print(sum(Path(f).suffix.lower() not in skip for t in ('document', 'paper', 'image', 'code') for f in r.get('new_files', {}).get(t, [])) + len(r.get('deleted_files', [])))
+PY
+) || n=-1
+  if [[ $n == -1 || $n -gt 0 ]]; then
+   printf 'AGENT_ACTION: cd "%s" && /graphify "%s" %s--no-viz\n' "$docs_out/$p" "$dir" "$([[ $n == -1 ]] || printf '%s ' --update)"
+   continue
+  fi
+  graphs+=("$graph")
+ done
+ ((${#graphs[@]})) || { echo 'Tidak ada docs repo anak yang segar untuk digabung.' >&2; return 0; }
+ gx merge-graphs "${graphs[@]}" --out "$docs_out/graph.json"
 }
 run_code() {
  local p dir graphs=() excludes=() pattern

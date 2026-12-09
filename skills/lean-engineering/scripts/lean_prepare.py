@@ -119,7 +119,7 @@ def strip_credentials(url):
     url = url.strip()
     if '://' in url:
         scheme, rest = url.split('://', 1)
-        rest = re.split(r'[?#]', rest, 1)[0]
+        rest = re.split(r'[?#]', rest, maxsplit=1)[0]
         authority, slash, path = rest.partition('/')
         if '@' in authority:  # userinfo hanya di authority; '@' di path dibiarkan
             authority = authority.rsplit('@', 1)[1]
@@ -137,7 +137,7 @@ def platform_of(clean_url):
     if not clean_url:
         return 'TBD'
     rest = clean_url.split('://', 1)[-1]
-    host = re.split(r'[/:]', rest, 1)[0].lower()
+    host = re.split(r'[/:]', rest, maxsplit=1)[0].lower()
     if host == 'github.com' or host.endswith('.github.com'):
         return 'github'
     if 'gitlab' in host:
@@ -844,12 +844,16 @@ class Prepare:
         return sorted(names), urls
 
     def valid_path(self, value):
-        try:
-            target = (self.root / value).resolve()
-            target.relative_to(self.root)
-        except (ValueError, OSError):
+        # Cek leksikal (os.path tidak mengikuti symlink) agar symlink ke folder tetap valid.
+        base = os.path.abspath(self.root)
+        target = os.path.normpath(os.path.join(base, value or ''))
+        if not (target == base or target.startswith(base + os.sep)):
             return 'path harus berada di bawah root'
-        return '' if value and target.is_dir() else 'folder tidak ada di bawah root'
+        try:
+            ok = bool(value) and (self.root / value).is_dir()
+        except OSError:
+            ok = False
+        return '' if ok else 'folder tidak ada di bawah root'
 
     def ask_repo(self, name, sub_urls):
         path = self.root / name

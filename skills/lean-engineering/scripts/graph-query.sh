@@ -6,9 +6,10 @@ export GRAPHIFY_NO_AUTO_REFRESH=1
 target=${1:-}; (($# == 0)) || shift
 case "$target" in
  docs) graph="$root/graphify-out/graph.json"; mode=docs;;
+ docs-repos) graph="$root/.graphify-docs/graph.json"; mode=docs;;
  code) graph="$root/.graphify-code/graph.json"; mode=code;;
  combined) graph="$root/.graphify-code/combined-graph.json"; mode=full;;
- *) echo 'Pemakaian: graph-query.sh <docs|code|combined> <perintah graphify> [argumen]' >&2; exit 2;;
+ *) echo 'Pemakaian: graph-query.sh <docs|docs-repos|code|combined> <perintah graphify> [argumen]' >&2; exit 2;;
 esac
 (($#)) || { echo 'Perintah graphify kosong.' >&2; exit 2; }
 [[ -f $graph ]] || { echo "Graf belum ada: $graph (jalankan scripts/graph-update.sh $mode)" >&2; exit 1; }
