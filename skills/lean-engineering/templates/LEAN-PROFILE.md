@@ -29,7 +29,7 @@ model_candidates:
 handoff_limit: 3
 goal_limits: {same_failure: 3, turns: 25}
 model_pool: .agents/model-pool.json
-graph_tool: graphify # graphify | graphity; graphity belum terintegrasi (cara install dan graph_commands diisi pemilik)
+graph_tool: graphify # graphify | graphity; menentukan skrip graf dan graph_commands bawaan
 graph_commands: {docs: scripts/graph-update.sh docs, code: scripts/graph-update.sh code, combined: scripts/graph-update.sh full, query: scripts/graph-query.sh}
 ```
 

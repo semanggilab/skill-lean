@@ -41,8 +41,14 @@ GRAPH_COMMANDS = {
     'query': 'scripts/graph-query.sh',
 }
 GRAPH_SCRIPTS = ('graph-update.sh', 'graph-query.sh')
+GRAPHITY_COMMANDS = {
+    'docs': 'scripts/graphity-update.sh docs',
+    'code': 'scripts/graphity-update.sh code',
+    'combined': 'scripts/graphity-update.sh full',
+    'query': 'scripts/graphity-query.sh',
+}
+GRAPHITY_SCRIPTS = ('graphity-update.sh', 'graphity-query.sh')
 GRAPH_TOOLS = ('graphify', 'graphity')
-GRAPHITY_QUERY = 'graph_commands.query di LEAN-PROFILE.md (masih TBD)'
 REFINE_PATH = '.agents/skills/blocked-resolver/REFINE-PROMPT.md'
 # Awalan nama env penanda sesi agen (aturan sama dengan scripts/graph-update.sh); nilai tidak pernah dibaca.
 AGENT_ENV_PREFIXES = ('CLAUDE_', 'CODEX_', 'KILO_', 'T3CODE_', 'T3_ACP_', 'CURSOR_AGENT',
@@ -55,7 +61,7 @@ BLOCKED_TEMPLATE = 'templates/skills/blocked-resolver/SKILL.md.tmpl'
 BLOCKED_NOTE = ('<!-- Dibuat oleh lean-prepare dari templat skill lean-engineering '
                 '(templates/skills/blocked-resolver/SKILL.md.tmpl). Pemilik boleh menyempurnakannya '
                 'lewat sesi agen. -->')
-GITIGNORE_ENTRIES = ('graphify-out/', '.graphify-code/', '.agents/model-pool.json')
+GITIGNORE_ENTRIES = ('graphify-out/', '.graphify-code/', '.graphity/', '.agents/model-pool.json')
 LOCKFILES = {'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'composer.lock',
              'cargo.lock', 'go.sum', 'poetry.lock', 'pubspec.lock', 'pipfile.lock', 'uv.lock'}
 OPENSPEC_URL = 'https://github.com/Fission-AI/OpenSpec'
@@ -981,8 +987,7 @@ class Prepare:
             'goal_limits': {'same_failure': 3, 'turns': 25},
             'model_pool': '.agents/model-pool.json',
             'graph_tool': graph_tool,
-            'graph_commands': (dict(GRAPH_COMMANDS) if graph_tool == 'graphify'
-                               else dict.fromkeys(GRAPH_COMMANDS, 'TBD')),
+            'graph_commands': dict(GRAPH_COMMANDS if graph_tool == 'graphify' else GRAPHITY_COMMANDS),
         }
         self.profile_data = data
         head = ('# Profil Lean proyek\n\nDibuat oleh `lean-prepare.sh`. Nilai `TBD` harus diselesaikan '
@@ -1004,11 +1009,8 @@ class Prepare:
                 if self.args.graph_tool and self.args.graph_tool != graph_tool:
                     print(f'catatan: --graph-tool {self.args.graph_tool} diabaikan; LEAN-PROFILE.md yang dipertahankan '
                           f'memakai graph_tool={graph_tool}. Ubah profil secara manual atau timpa untuk mengganti.')
-        if graph_tool == 'graphify':
-            for name in GRAPH_SCRIPTS:
-                self.copy_if_absent(self.skill / 'scripts' / name, self.root / 'scripts' / name)
-        else:
-            self.todo('graphity belum terintegrasi: cara install dan graph_commands (TBD) diisi pemilik di LEAN-PROFILE.md')
+        for name in (GRAPH_SCRIPTS if graph_tool == 'graphify' else GRAPHITY_SCRIPTS):
+            self.copy_if_absent(self.skill / 'scripts' / name, self.root / 'scripts' / name)
 
     def copy_related_skills(self):
         """Pasang 10 skill pendukung (+ _third-party) dari sumber; hanya yang belum ada."""
@@ -1053,10 +1055,8 @@ class Prepare:
         branches = [env.get(k) for k in ENV_ROLES if env.get(k) and env.get(k) != 'TBD']
         branches += [c['branch'] for c in env.get('custom') or []]
         docs = [d for d in data.get('opening_documents', []) if d != 'TBD']
-        if data.get('graph_tool', 'graphify') != 'graphify':
-            graph_query = GRAPHITY_QUERY
-        else:
-            graph_query = (data.get('graph_commands') or {}).get('query') or GRAPH_COMMANDS['query']
+        default_commands = GRAPH_COMMANDS if data.get('graph_tool', 'graphify') == 'graphify' else GRAPHITY_COMMANDS
+        graph_query = (data.get('graph_commands') or {}).get('query') or default_commands['query']
         values = {
             'PROJECT': data.get('project', self.root.name),
             'GRAPH_QUERY': graph_query,
@@ -1095,8 +1095,6 @@ class Prepare:
         models = data.get('model_candidates', {})
         models_text = '; '.join(f"{cls}={', '.join(items)}" for cls, items in models.items()) or 'TBD'
         project = data.get('project', self.root.name)
-        graph_note = ('' if data.get('graph_tool', 'graphify') == 'graphify' else
-                      '\n- catatan: graphity belum terintegrasi; jangan mengarang perintah atau cara pakainya, biarkan TBD')
         if self.blocked_status == 'kept':
             intro = ('Berkas `.agents/skills/blocked-resolver/SKILL.md` sudah ada dan berbeda dari baseline '
                      'templat; lean-prepare mempertahankannya. Sempurnakan berkas yang ada itu.')
@@ -1125,7 +1123,7 @@ class Prepare:
 - environment_branches: production={env.get('production')}, development={env.get('development')}, staging={env.get('staging')}; custom: {custom_text}
 - risk_areas: {', '.join(data.get('risk_areas', [])) or 'TBD'}
 - graph_tool: {data.get('graph_tool', 'graphify')}
-- graph_commands: {commands_text}{graph_note}
+- graph_commands: {commands_text}
 - model_candidates: {models_text}
 """
 
@@ -1281,7 +1279,7 @@ def parse_args(argv):
     parser.add_argument('--no-claude', action='store_true', help='lewati pemasangan harness Claude')
     parser.add_argument('--no-kilo', action='store_true', help='lewati pemasangan harness Kilo')
     parser.add_argument('--graph-tool', choices=GRAPH_TOOLS, default=None,
-                        help='alat knowledge graph (default: graphify; graphity belum terintegrasi)')
+                        help='alat knowledge graph (default: graphify; keduanya terintegrasi)')
     agent = parser.add_mutually_exclusive_group()
     agent.add_argument('--agent-session', dest='agent_session', action='store_true', default=None,
                        help='paksa mode sesi agen untuk penyempurnaan blocked-resolver')

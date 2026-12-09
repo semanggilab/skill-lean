@@ -5,7 +5,7 @@ description: Klasifikasikan permintaan Lean atau Normal, jalankan change OpenSpe
 # Lean Engineering
 
 ## 0. Muat profil proyek
-Untuk workspace baru, mulai dengan `scripts/lean-prepare.sh [root]` (interaktif; `--dry-run` hanya rencana, `--yes` terima default, `--no-install` tanpa tawaran install). Pilih alat graf dengan `--graph-tool graphify|graphity` (default `graphify`; `graphity` belum terintegrasi, `graph_commands` tinggal TBD). Bila lean-prepare mencetak `AGENT_ACTION: blocked-resolver-refine`, kerjakan prompt itu di sesi ini sebelum melapor selesai. Rincian: [adopsi](references/adoption.md).
+Untuk workspace baru, mulai dengan `scripts/lean-prepare.sh [root]` (interaktif; `--dry-run` hanya rencana, `--yes` terima default, `--no-install` tanpa tawaran install). Pilih alat graf dengan `--graph-tool graphify|graphity` (default `graphify`; keduanya terintegrasi). Bila lean-prepare mencetak `AGENT_ACTION: blocked-resolver-refine`, kerjakan prompt itu di sesi ini sebelum melapor selesai. Rincian: [adopsi](references/adoption.md).
 Instalasi ke proyek lain: bangun paket dengan `scripts/build-dist.sh <out_dir>`, lalu jalankan `install.sh`/`install.ps1` dari dist; panduan di `dist/README.md`.
 Cari `LEAN-PROFILE.md` di root, kemudian baca instruksi root dan instruksi repo anak secara utuh sebelum mengubah repo anak. Jika profil tidak ada, ambil nilai dari `AGENTS.md`; selebihnya gunakan default yang terdokumentasi dan tandai nilai yang belum diketahui `TBD`. Tanyakan sebelum langkah yang bergantung pada nilai `TBD`. Instruksi repo anak berlaku di sana; Git/push/PR/MR mengikuti root dan `docs/GIT_WORKFLOW.md` anak. Instruksi proyek dan pengguna mengalahkan skill ini.
 
