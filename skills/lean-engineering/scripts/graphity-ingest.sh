@@ -3,6 +3,9 @@ set -euo pipefail
 trap 'rc=$?; echo "EXIT=$rc"' EXIT
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
+# Enforcement runtime: profil harus menunjuk graphity; lainnya tolak (pindah lewat graph-switch).
+gt=$(sed -n 's/^graph_tool:[[:space:]]*//p' "$root/LEAN-PROFILE.md" 2>/dev/null | head -1 | tr -d "'\"")
+[[ -z $gt || $gt == graphity ]] || { echo "Profil memakai graph_tool=$gt; skrip ini untuk graphity. Pindah lewat scripts/graph-switch.sh graphity." >&2; exit 3; }
 mode=all; reg_only=0
 for a in "$@"; do
   case "$a" in

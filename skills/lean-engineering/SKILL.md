@@ -99,6 +99,8 @@ Pakai tabel `model_candidates` profil untuk kandidat, effort, dan pasangan revie
 | [prepare](scripts/lean-prepare.sh) | menyiapkan workspace dan profil; memasang skill pendukung dan merender `blocked-resolver` dari [templat](templates/skills/blocked-resolver/SKILL.md.tmpl) (logika di `scripts/lean_prepare.py`) |
 | [graph-update](scripts/graph-update.sh) | memperbarui graf sesuai mode |
 | [graph-query](scripts/graph-query.sh) | query graf proyek |
+| [graphity-ingest](scripts/graphity-ingest.sh) | update graf graphity (ingest registry, otomatis mengikuti kind source) |
+| [graphity-query](scripts/graphity-query.sh) | query graf graphity |
 | [doctor](scripts/lean-doctor.sh) | memeriksa prasyarat workspace |
 | [adopt](scripts/adopt-child-repo.sh) | merencanakan atau menyalin templat anak |
 | [resume](scripts/resume-goal.sh) | memulihkan pekerjaan setelah gangguan |

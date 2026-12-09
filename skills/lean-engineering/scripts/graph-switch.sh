@@ -29,8 +29,7 @@ path, tool = sys.argv[1], sys.argv[2]
 cmds = {
  'graphify': {'docs': 'scripts/graph-update.sh docs', 'code': 'scripts/graph-update.sh code',
               'combined': 'scripts/graph-update.sh full', 'query': 'scripts/graph-query.sh'},
- 'graphity': {'docs': 'scripts/graphity-update.sh docs', 'code': 'scripts/graphity-update.sh code',
-              'combined': 'scripts/graphity-update.sh full', 'query': 'scripts/graphity-query.sh'},
+ 'graphity': {'update': 'scripts/graphity-ingest.sh', 'query': 'scripts/graphity-query.sh'},
 }[tool]
 fmt = lambda v: f"'{v}'" if ' ' in v else v
 block = 'graph_commands:\n' + ''.join(f'  {k}: {fmt(v)}\n' for k, v in cmds.items())

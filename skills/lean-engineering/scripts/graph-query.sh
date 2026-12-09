@@ -2,6 +2,9 @@
 set -euo pipefail
 trap 'rc=$?; echo "EXIT=$rc"' EXIT
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# Enforcement runtime: profil harus menunjuk alat ini; lainnya tolak (pindah lewat graph-switch).
+gt=$(sed -n 's/^graph_tool:[[:space:]]*//p' "$root/LEAN-PROFILE.md" 2>/dev/null | head -1 | tr -d "'\"")
+[[ -z $gt || $gt == graphify ]] || { echo "Profil memakai graph_tool=$gt; skrip ini untuk graphify. Pindah lewat scripts/graph-switch.sh graphify." >&2; exit 3; }
 export GRAPHIFY_NO_AUTO_REFRESH=1
 target=${1:-}; (($# == 0)) || shift
 case "$target" in

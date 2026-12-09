@@ -42,9 +42,9 @@ GRAPH_COMMANDS = {
 }
 GRAPH_SCRIPTS = ('graph-update.sh', 'graph-query.sh')
 GRAPHITY_COMMANDS = {
-    'docs': 'scripts/graphity-update.sh docs',
-    'code': 'scripts/graphity-update.sh code',
-    'combined': 'scripts/graphity-update.sh full',
+    # Graphity menyimpan satu graf dan tiap source registry punya kind
+    # (documentation/code), jadi ingest tidak memilih docs/code/combined.
+    'update': 'scripts/graphity-ingest.sh',
     'query': 'scripts/graphity-query.sh',
 }
 GRAPHITY_SCRIPTS = ('graphity-update.sh', 'graphity-query.sh', 'graphity-ingest.sh')
@@ -1094,7 +1094,7 @@ class Prepare:
         repo_lines = '\n'.join(f"  - {r.get('path')}: stack={r.get('stack')}, platform={r.get('platform')}, "
                                f"adopt={r.get('adopt')}" for r in data.get('repos', [])) or '  - (tidak ada)'
         commands = data.get('graph_commands') or {}
-        commands_text = ', '.join(f"{k}={commands.get(k, 'TBD')}" for k in ('docs', 'code', 'combined', 'query'))
+        commands_text = ', '.join(f'{k}={v}' for k, v in commands.items()) or 'TBD'
         models = data.get('model_candidates', {})
         models_text = '; '.join(f"{cls}={', '.join(items)}" for cls, items in models.items()) or 'TBD'
         project = data.get('project', self.root.name)
