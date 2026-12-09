@@ -47,7 +47,7 @@ GRAPHITY_COMMANDS = {
     'combined': 'scripts/graphity-update.sh full',
     'query': 'scripts/graphity-query.sh',
 }
-GRAPHITY_SCRIPTS = ('graphity-update.sh', 'graphity-query.sh')
+GRAPHITY_SCRIPTS = ('graphity-update.sh', 'graphity-query.sh', 'graphity-ingest.sh')
 GRAPH_TOOLS = ('graphify', 'graphity')
 REFINE_PATH = '.agents/skills/blocked-resolver/REFINE-PROMPT.md'
 # Awalan nama env penanda sesi agen (aturan sama dengan scripts/graph-update.sh); nilai tidak pernah dibaca.
@@ -971,6 +971,8 @@ class Prepare:
         risks = self.ask_risks(risks)
         envs = self.ask_environments(branches)
         graph_tool = self.args.graph_tool or self.ui.choose_one('graph_tool', list(GRAPH_TOOLS), 'graphify')
+        if not have(graph_tool):
+            self.todo(f'CLI {graph_tool} tidak ada di PATH; pasang sesuai paketnya — perintah graf tidak jalan sebelum terpasang')
         data = {
             'project': self.ui.input('project', self.root.name, lambda v: '' if v.strip() else 'tidak boleh kosong'),
             'root': str(self.root),
@@ -1223,6 +1225,38 @@ class Prepare:
                     shutil.copytree(refs, dest / 'references')
             self.made(dest, 'salin skill graphify ke')
 
+    def register_graphity(self):
+        """Segera setelah profil dibuat: workspace graphity + registrasi docs/code tiap repo."""
+        if self.profile_data.get('graph_tool', 'graphify') != 'graphity':
+            return
+        if not have('graphity'):
+            return  # TODO pemasangan sudah dicatat di build_profile
+        cmd = [str(self.root / 'scripts' / 'graphity-ingest.sh'), '--register-only']
+        print(f'{"rencana " if self.dry else ""}jalankan: {shlex.join(cmd)} (workspace + registrasi project graphity)')
+        if self.dry:
+            return
+        done = subprocess.run(cmd, cwd=self.root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True)
+        print('\n'.join(done.stdout.strip().splitlines()[-6:]))
+        if done.returncode != 0:
+            self.todo(f'registrasi workspace graphity gagal (kode {done.returncode})')
+
+    def ingest_graphity(self):
+        """Akhir proses prepare: ingest semua project; ulangi kapan saja lewat scripts/graphity-ingest.sh."""
+        if self.profile_data.get('graph_tool', 'graphify') != 'graphity':
+            return
+        if not have('graphity'):
+            return
+        cmd = [str(self.root / 'scripts' / 'graphity-ingest.sh')]
+        print(f'{"rencana " if self.dry else ""}jalankan: {shlex.join(cmd)} (ingest semua project, akhir prepare)')
+        if self.dry:
+            return
+        done = subprocess.run(cmd, cwd=self.root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True)
+        print('\n'.join(done.stdout.strip().splitlines()[-8:]))
+        if done.returncode != 0:
+            self.todo(f'ingest graphity gagal (kode {done.returncode}); jalankan ulang scripts/graphity-ingest.sh')
+
     def auth_logged_in(self, cli):
         try:
             code = subprocess.run([cli, 'auth', 'status'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -1328,10 +1362,12 @@ def main(argv):
         prep.ensure_agents_and_claude()
         prep.update_gitignore()
         prep.build_profile()
+        prep.register_graphity()
         prep.generate_blocked_resolver()
         prep.refine_blocked_resolver()
         prep.copy_related_skills()
         prep.install_tools()
+        prep.ingest_graphity()
     except OSError as err:
         print(f'Gagal menulis: {err}')
         return 1
