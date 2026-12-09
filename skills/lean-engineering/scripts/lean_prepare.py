@@ -1008,7 +1008,8 @@ class Prepare:
                 graph_tool = kept.get('graph_tool') or 'graphify'
                 if self.args.graph_tool and self.args.graph_tool != graph_tool:
                     print(f'catatan: --graph-tool {self.args.graph_tool} diabaikan; LEAN-PROFILE.md yang dipertahankan '
-                          f'memakai graph_tool={graph_tool}. Ubah profil secara manual atau timpa untuk mengganti.')
+                          f'memakai graph_tool={graph_tool}. Pindahkan lewat scripts/graph-switch.sh, '
+                          'atau timpa profil untuk mengganti.')
         for name in (GRAPH_SCRIPTS if graph_tool == 'graphify' else GRAPHITY_SCRIPTS):
             self.copy_if_absent(self.skill / 'scripts' / name, self.root / 'scripts' / name)
 
