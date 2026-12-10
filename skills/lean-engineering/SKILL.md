@@ -41,7 +41,7 @@ Push langsung ke cabang terproteksi: tidak pernah. Approve/merge: tidak pernah, 
 
 ## Kandidat model
 
-Pakai tabel `model_candidates` profil untuk kandidat, effort, dan pasangan reviewer lintas keluarga. Antar kandidat setara, utamakan yang sisa kuota 5-jam dan mingguannya terbesar (`usage_command`) sampai 3 task paralel, lalu pindah ([model-effort](references/model-effort.md#sisa-kuota-dan-batas-paralel)); multi-sub-agen dalam satu task tetap satu model. Kandidat cadangan hanya untuk arsitektur atau permintaan eksplisit; class high boleh memakai tier medium bila profil menyatakannya.
+Pakai tabel `model_candidates` profil untuk kandidat, effort, dan pasangan reviewer lintas keluarga. Pemilihan pelaksana oleh `scripts/delegate-plan.sh` (beban pool, batas 3 aktif per kandidat; [model-effort](references/model-effort.md)); multi-sub-agen dalam satu task tetap satu model. Kandidat cadangan hanya untuk arsitektur atau permintaan eksplisit; class high boleh memakai tier medium bila profil menyatakannya.
 
 ## Aturan keras
 
@@ -54,6 +54,7 @@ Pakai tabel `model_candidates` profil untuk kandidat, effort, dan pasangan revie
 7. Proposal harus disetujui sebelum implementasi.
 8. Gunakan sumber requirement kanonik, bukan hasil turunan.
 9. Jangan klaim lulus tanpa perintah, hasil dan exit yang tercatat.
+10. Delegasi lewat skrip `scripts/delegate-plan.sh` (lihat `AGENTS.md`): nilai sub-task, jalankan skrip, ikuti hasilnya di Normal dan Lean; agen tidak memilih model sendiri.
 10. Jangan mengklaim VERIFIED tanpa evidence.
 11. Jangan bypass hook atau force push.
 12. Patuhi larangan push terproteksi dan batas approve/merge di atas.

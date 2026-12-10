@@ -2,13 +2,13 @@
 
 `criticality` mengukur akibat kesalahan: high untuk area risiko profil (mis. protocol, signing, registry, skema, lock, CI, keamanan, migrasi); medium untuk perilaku pengguna atau data persisten; low untuk docs dan baca-saja. `class = max(criticality, kompleksitas)`. Label task: `- [ ] 1. \`class:medium criticality:medium\` ...`; tanpa label medium. Deteksi sub-tugas lagi: `max(class task, deteksi sub)`; baca-saja murni boleh satu class lebih rendah, minimum low.
 
-Gunakan tabel `model_candidates` profil untuk kandidat dan pasangan reviewer lintas keluarga.
+Gunakan tabel `model_candidates` profil untuk kandidat dan pasangan reviewer lintas keluarga. Pemilihan pelaksana dilakukan skrip `scripts/delegate-plan.sh` (masukan: model+effort sesi dan daftar sub-task dengan `criticallity`/`complexity`; keluaran: `{count, model}` atau `diri-sendiri`); class gabungan = maksimum semua sub-task, model+effort seragam, sesi dipakai bila tercantum di kandidat class. Agen tidak memilih sendiri.
 
 Cadangan hanya untuk menyusun arsitektur atau atas permintaan eksplisit. Riset atau review untuk keputusan arsitektur berisiko di Normal bukan penyusunan arsitektur; cadangan tetap perlu permintaan eksplisit. Nama kandidat profil (mis. `Sonnet-5.5`) dipetakan ke alias atau ID harness (mis. `sonnet`) secara eksplisit; bila pemetaan tidak pasti, tanya atau umumkan. High boleh memakai tier medium bila profil menyatakan, tanpa mengurangi verifikasi. Orkestrator bekerja sendiri hanya bila memenuhi kandidat class/effort dan menang pembagian beban; selain itu delegate dengan target dan opsi effort eksplisit, bila harness dan otorisasi mengizinkan. T3: periksa `orchestrator_capabilities` sebelum delegate pertama, ulangi setelah error/pergantian provider, pilih hanya enabled dan `canRunChildTask`; lainnya periksa model, provider dan effort tersedia. Tidak ada kandidat medium/high: berhenti dan tanya; low boleh dikerjakan orkestrator. Kegagalan kuota/auth: pilih kandidat selevel lain.
 
 Provider ekuivalen dapat memakai ID berprefiks dan nama opsi effort berbeda; verifikasi keduanya secara eksplisit. Perpindahan provider tetap handoff walau keluarga model sama. Saat limit dan pemilik meminta pindah, pilih kandidat selevel, bukan cadangan. Batas handoff antar provider default 3 per change/pekerjaan; handoff berikutnya dilarang. Pergantian model dalam sesi dan keluarga dengan konteks utuh tidak dihitung. Sebelum handoff simpan tasks, run-log dan WIP tervalidasi; sesi baru rekonsiliasi state, bukan hanya ingatan.
 
-Pool `.agents/model-pool.json` (atau profil): satu entri per subagen aktif berisi id, model, effort, holder, class, started_at, updated_at; lepaskan saat selesai, prune setelah 24 jam. Buang kandidat yang terkena limit, lalu pilih menurut [sisa kuota](#sisa-kuota-dan-batas-paralel), seri pilih keluarga berbeda dari orkestrator, lalu pilih bebas dan catat alasan. Filter ketersediaan dan reviu dulu. Satu kandidat class tertinggi menjalankan seluruh batch; bila limit pindahkan sisa ke kandidat selevel. Pool tak terbaca/ditulis: lanjutkan aturan biasa dan sebutkan.
+Pool `.agents/model-pool.json` (atau profil): satu entri per subagen aktif berisi id, model, effort, holder, class, started_at, updated_at; acquire sebelum sub-agen dibuat, release saat selesai, prune setelah 24 jam. Pool hanya mencatat; **keputusan pemilihan pelaksana ada di `scripts/delegate-plan.sh`**, yang membaca pool (hanya baca). Pool tak terbaca/ditulis: lanjutkan dan sebutkan.
 
 Reviu independen class sama dan keluarga berbeda dari penulis; bila tak tersedia, umumkan satu-model. Dua kegagalan sama naik satu class; high gagal dua kali pada tier medium: berhenti dan tanya, cadangan perlu izin eksplisit. Tiga kegagalan sama tetap BLOCKED. Kalibrasi class dari dampak dan hasil nyata, jangan turunkan class tanpa keputusan pemilik. Run-log mencatat class task/sub, alasan deteksi, model/effort, hasil, verifikasi, intervensi dan handoff bernomor.
 
@@ -27,7 +27,7 @@ Hasil deteksi ulang sub-tugas wajib ditulis di brief subagen dan run-log. Bila h
 ## Delegasi per harness
 
 - Hanya bila harness adalah T3 Code: `orchestrator_capabilities` sebelum delegate pertama, ulang setelah error atau perubahan provider; `delegate_task` dengan `target.providerInstanceId`, `target.model`, dan `target.options` eksplisit. Default katalog dapat melanggar effort tabel.
-- Claude: `Agent` dengan parameter `model`; periksa effort dan ketersediaan.
+- Claude: `Agent` dengan parameter `model` wajib diisi (alias: `Haiku-5.5`→`haiku`, `Sonnet-5.5`→`sonnet`, `Opus-5.5`→`opus`; nama lain tidak dapat dijalankan oleh `Agent`) dan, bila tool menyediakan parameter `effort`, isi sesuai kandidat (skill ini memintanya secara eksplisit). Tanpa `model`, sub-agen mewarisi atau memakai default dan melanggar tabel. Kandidat non-Claude tidak dapat dijalankan lewat `Agent`; umumkan dan pakai kandidat Claude yang memenuhi class.
 - Codex: `spawn_agent` dengan model dan effort eksplisit bila diperlukan dan diizinkan.
 - Harness lain (mis. Kilo, Cursor, Gemini CLI): pakai mekanisme subagen native harness itu dengan model dan effort eksplisit; bila tidak ada mekanisme delegasi, jangan mengarang perintah: umumkan, kerjakan hanya bila sesi memenuhi kandidat class, selain itu tanya.
 - Provider ekuivalen: misalnya model ber-ID prefix provider lain dapat memakai opsi `effort`, bukan `thought_level`. Verifikasi ID dan nama opsi; model tanpa opsi effort yang diperlukan tidak memenuhi syarat.
@@ -40,14 +40,13 @@ Di jalur Normal pool tetap dipakai saat mendelegasikan (acquire/release), tetapi
 
 Pool array JSON: `id`, `model`, `effort`, `holder`, `class`, `started_at`, `updated_at`. `scripts/model-pool.sh` menyediakan acquire, touch, list, release dan prune; touch berkala, lepaskan saat selesai; lebih dari 24 jam boleh dipangkas.
 
-1. Saring ketersediaan, ketentuan reviewer dan limit.
-2. Urutkan kandidat setara menurut sisa kuota (lihat bawah); isi kandidat teratas sampai 3 task paralel aktif di pool, baru pindah ke kandidat setara berikutnya. Sisa kuota tak tersedia: pakai beban aktif terendah.
-3. Seri: pilih keluarga berbeda dari orkestrator.
-4. Masih seri: pilih dan catat alasan.
+Pemilihan pelaksana dilakukan `scripts/delegate-plan.sh` secara deterministik (agen tidak memilih sendiri): (1) class gabungan = maksimum `max(criticallity, complexity)` semua sub-task; (2) kandidat = `model_candidates[class]`, disaring `--only-models` (model yang dapat dijalankan harness); (3) kandidat dengan 3 sub-agen aktif di pool dilewati, semua penuh = EXIT=3 (tunggu atau tanya pengguna); (4) sesi dipakai bila tercantum dan tidak penuh (`diri-sendiri` bila sub-task tunggal); (5) selain itu kandidat dengan beban aktif terendah, seri: keluarga berbeda dari sesi, seri lagi: urutan profil. Opsi `--usage` (atau `--usage-file F`) memeringkat kandidat menurut sisa kuota: minimum `remaining_percent` semua window provider (glm=zai, gpt=codex, haiku/sonnet/opus=claude), terbesar dulu sampai batas 3 aktif; kuota 0% dibuang; provider tanpa data diurutkan terakhir (tidak dianggap 0%); `usage_command` gagal: diabaikan dan skrip memakai aturan beban. Opsi `--reviewer` menambah field `reviewer` (class medium/high): kandidat bebas dari keluarga berbeda dari pelaksana dengan peringkat yang sama; `null` berarti tidak ada kandidat lintas keluarga, dan reviu satu-model wajib diumumkan. Hasil `--usage` adalah snapshot; jangan dipanggil berulang (lihat bagian berikut).
 
 Satu pemenang class tertinggi menjalankan batch; bila limit, sisa berpindah ke kandidat selevel. Pool tidak tersedia: lanjut aturan biasa dan ungkapkan. Dua kegagalan sama naik class; high gagal dua kali pada tier medium berhenti dan tanya. Tiga kegagalan sama menjadi BLOCKED. Run-log mencatat semua pemilihan, deteksi, verifikasi, intervensi dan nomor handoff.
 
 ## Sisa kuota dan batas paralel
+
+Peringkat ini dihitung `scripts/delegate-plan.sh --usage`; bagian di bawah menjelaskan aturan dan batasannya, bukan langkah manual.
 
 Bila profil menetapkan `usage_command` (bawaan: `python3 -I .agents/skills/lean-engineering/scripts/usage.py --provider all`; skrip bagian skill ini, read-only, exit 1 bila ada provider gagal), jalankan sekali per keputusan pembagian beban pada kandidat setara dan baca sisa jendela 5-jam dan mingguan tiap provider. Aturan:
 
