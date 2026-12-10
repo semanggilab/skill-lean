@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Siapkan workspace Lean: berkas harness, LEAN-PROFILE.md, OpenSpec, graphify, gh/glab.
+"""Siapkan workspace Lean: berkas harness, LEAN-PROFILE.md, OpenSpec, graphity (atau graphify), gh/glab.
 
 Dipanggil oleh lean-prepare.sh: lean_prepare.py <dir-skill> [root] [opsi].
 Hanya stdlib, Python 3.9+. Semua instalasi paket di balik konfirmasi (default tidak).
@@ -48,7 +48,7 @@ GRAPHITY_COMMANDS = {
     'query': 'scripts/graphity-query.sh',
 }
 GRAPHITY_SCRIPTS = ('graphity-update.sh', 'graphity-query.sh', 'graphity-ingest.sh')
-GRAPH_TOOLS = ('graphify', 'graphity')
+GRAPH_TOOLS = ('graphity', 'graphify')
 REFINE_PATH = '.agents/skills/blocked-resolver/REFINE-PROMPT.md'
 # Awalan nama env penanda sesi agen (aturan sama dengan scripts/graph-update.sh); nilai tidak pernah dibaca.
 AGENT_ENV_PREFIXES = ('CLAUDE_', 'CODEX_', 'KILO_', 'T3CODE_', 'T3_ACP_', 'CURSOR_AGENT',
@@ -970,9 +970,11 @@ class Prepare:
         print()
         risks = self.ask_risks(risks)
         envs = self.ask_environments(branches)
-        graph_tool = self.args.graph_tool or self.ui.choose_one('graph_tool', list(GRAPH_TOOLS), 'graphify')
+        graph_tool = self.args.graph_tool or self.ui.choose_one('graph_tool', list(GRAPH_TOOLS), 'graphity')
         if not have(graph_tool):
-            self.todo(f'CLI {graph_tool} tidak ada di PATH; pasang sesuai paketnya — perintah graf tidak jalan sebelum terpasang')
+            self.todo(f'CLI {graph_tool} tidak ada di PATH; pasang sesuai paketnya'
+                      + (' (graphity: build dari checkout Graphity dengan `cargo install --path crates/graphity-cli --force`; menghasilkan `graphity` dan `graphity-mcp`)' if graph_tool == 'graphity' else '')
+                      + ' — perintah graf tidak jalan sebelum terpasang')
         data = {
             'project': self.ui.input('project', self.root.name, lambda v: '' if v.strip() else 'tidak boleh kosong'),
             'root': str(self.root),
@@ -989,7 +991,7 @@ class Prepare:
             'goal_limits': {'same_failure': 3, 'turns': 25},
             'model_pool': '.agents/model-pool.json',
             'graph_tool': graph_tool,
-            'graph_commands': dict(GRAPH_COMMANDS if graph_tool == 'graphify' else GRAPHITY_COMMANDS),
+            'graph_commands': dict(GRAPHITY_COMMANDS if graph_tool == 'graphity' else GRAPH_COMMANDS),
         }
         self.profile_data = data
         head = ('# Profil Lean proyek\n\nDibuat oleh `lean-prepare.sh`. Nilai `TBD` harus diselesaikan '
@@ -1007,12 +1009,12 @@ class Prepare:
                       'langkah berikutnya memakai nilai yang diminta')
             else:
                 self.profile_data = data = kept
-                graph_tool = kept.get('graph_tool') or 'graphify'
+                graph_tool = kept.get('graph_tool') or 'graphity'
                 if self.args.graph_tool and self.args.graph_tool != graph_tool:
                     print(f'catatan: --graph-tool {self.args.graph_tool} diabaikan; LEAN-PROFILE.md yang dipertahankan '
                           f'memakai graph_tool={graph_tool}. Pindahkan lewat scripts/graph-switch.sh, '
                           'atau timpa profil untuk mengganti.')
-        for name in (GRAPH_SCRIPTS if graph_tool == 'graphify' else GRAPHITY_SCRIPTS):
+        for name in (GRAPHITY_SCRIPTS if graph_tool == 'graphity' else GRAPH_SCRIPTS):
             self.copy_if_absent(self.skill / 'scripts' / name, self.root / 'scripts' / name)
 
     def copy_related_skills(self):
@@ -1058,7 +1060,7 @@ class Prepare:
         branches = [env.get(k) for k in ENV_ROLES if env.get(k) and env.get(k) != 'TBD']
         branches += [c['branch'] for c in env.get('custom') or []]
         docs = [d for d in data.get('opening_documents', []) if d != 'TBD']
-        default_commands = GRAPH_COMMANDS if data.get('graph_tool', 'graphify') == 'graphify' else GRAPHITY_COMMANDS
+        default_commands = GRAPHITY_COMMANDS if data.get('graph_tool', 'graphity') == 'graphity' else GRAPH_COMMANDS
         graph_query = (data.get('graph_commands') or {}).get('query') or default_commands['query']
         values = {
             'PROJECT': data.get('project', self.root.name),
@@ -1125,7 +1127,7 @@ class Prepare:
 {repo_lines}
 - environment_branches: production={env.get('production')}, development={env.get('development')}, staging={env.get('staging')}; custom: {custom_text}
 - risk_areas: {', '.join(data.get('risk_areas', [])) or 'TBD'}
-- graph_tool: {data.get('graph_tool', 'graphify')}
+- graph_tool: {data.get('graph_tool', 'graphity')}
 - graph_commands: {commands_text}
 - model_candidates: {models_text}
 """
@@ -1196,7 +1198,7 @@ class Prepare:
         return Path(found) if found else None
 
     def setup_graphify(self):
-        if self.profile_data.get('graph_tool', 'graphify') != 'graphify':
+        if self.profile_data.get('graph_tool', 'graphity') != 'graphify':
             return  # graphity: semua langkah graphify (install, skill, perintah) dilewati
         if not have('graphify'):
             cmd = (['uv', 'tool', 'install', 'graphifyy'] if have('uv')
@@ -1225,9 +1227,19 @@ class Prepare:
                     shutil.copytree(refs, dest / 'references')
             self.made(dest, 'salin skill graphify ke')
 
+    def setup_graphity(self):
+        if self.profile_data.get('graph_tool', 'graphity') != 'graphity':
+            return
+        if not have('graphity'):
+            return  # TODO CLI sudah dicatat di build_profile
+        if not have('graphity-mcp'):
+            self.todo('graphity-mcp tidak ada di PATH; MCP graphity belum bisa dipakai (CLI tetap jalan)')
+        self.todo('MCP graphity (opsional): tinjau `graphity install --agent <claude|codex|kilo|...> --dry-run`, '
+                  'lalu jalankan tanpa --dry-run atas persetujuan pemilik; prepare tidak menulis konfigurasi MCP')
+
     def register_graphity(self):
         """Segera setelah profil dibuat: workspace graphity + registrasi docs/code tiap repo."""
-        if self.profile_data.get('graph_tool', 'graphify') != 'graphity':
+        if self.profile_data.get('graph_tool', 'graphity') != 'graphity':
             return
         if not have('graphity'):
             return  # TODO pemasangan sudah dicatat di build_profile
@@ -1243,7 +1255,7 @@ class Prepare:
 
     def ingest_graphity(self):
         """Akhir proses prepare: ingest semua project; ulangi kapan saja lewat scripts/graphity-ingest.sh."""
-        if self.profile_data.get('graph_tool', 'graphify') != 'graphity':
+        if self.profile_data.get('graph_tool', 'graphity') != 'graphity':
             return
         if not have('graphity'):
             return
@@ -1286,6 +1298,7 @@ class Prepare:
 
     def install_tools(self):
         self.setup_openspec()
+        self.setup_graphity()
         self.setup_graphify()
         self.setup_platform_clis()
 
@@ -1314,7 +1327,7 @@ def parse_args(argv):
     parser.add_argument('--no-claude', action='store_true', help='lewati pemasangan harness Claude')
     parser.add_argument('--no-kilo', action='store_true', help='lewati pemasangan harness Kilo')
     parser.add_argument('--graph-tool', choices=GRAPH_TOOLS, default=None,
-                        help='alat knowledge graph (default: graphify; keduanya terintegrasi)')
+                        help='alat knowledge graph (default: graphity; keduanya terintegrasi)')
     agent = parser.add_mutually_exclusive_group()
     agent.add_argument('--agent-session', dest='agent_session', action='store_true', default=None,
                        help='paksa mode sesi agen untuk penyempurnaan blocked-resolver')

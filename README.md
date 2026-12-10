@@ -54,7 +54,7 @@ Kilo membaca `.agents/skills/` langsung; tidak perlu tautan.
 | `--claude` / `--no-claude` | `-Claude` / `-NoClaude` | Paksa buat / lewati tautan Claude (default: ya bila `claude` CLI atau `.claude/` ada) |
 | `--kilo` / `--no-kilo` | `-Kilo` / `-NoKilo` | Paksi / lewati aturan Kilo (default: ya bila `kilo` CLI atau `.kilo/` ada) |
 | `--no-prepare` | `-NoPrepare` | Hanya salin skill; tanpa LEAN-PROFILE/skill pendukung |
-| `--no-install` | `-NoInstall` | Prepare jalan, tapi tanpa tawaran pasang alat (gum, graphify, gh/glab) |
+| `--no-install` | `-NoInstall` | Prepare jalan, tapi tanpa tawaran pasang alat (gum, graphity/graphify, gh/glab) |
 
 Tanpa TTY (mis. `curl | bash` di pipeline), prompt dibaca dari `/dev/tty` bila ada; bila tidak ada, installer melanjutkan dengan `--yes` otomatis dan memberi tahu.
 

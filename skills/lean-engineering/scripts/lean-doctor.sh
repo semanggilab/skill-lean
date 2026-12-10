@@ -7,10 +7,18 @@ root=$(cd "$root" && pwd)
 for f in AGENTS.md .agents/skills/lean-engineering/SKILL.md; do
  if [ -f "$root/$f" ]; then echo "ada: $f"; else echo "MISSING: $f"; rc=1; fi
 done
-for f in CLAUDE.md LEAN-PROFILE.md scripts/graph-update.sh openspec .codex .kilo kilo.json .claude/skills/lean-engineering; do
+for f in CLAUDE.md LEAN-PROFILE.md openspec .codex .kilo kilo.json .claude/skills/lean-engineering; do
  if [ -e "$root/$f" ]; then echo "ada: $f"; else echo "WARN: $f tidak tersedia"; fi
 done
-for tool in openspec graphify gh glab; do if command -v "$tool" >/dev/null 2>&1; then echo "$tool: $(command -v "$tool")"; else echo "WARN: $tool tidak ditemukan"; fi; done
+gt=graphity
+[ -f "$root/LEAN-PROFILE.md" ] && gt=$(sed -nE 's/^graph_tool:[[:space:]]*([a-z]+).*/\1/p' "$root/LEAN-PROFILE.md" | head -1)
+gt=${gt:-graphity}
+if [ "$gt" = graphify ]; then gscripts='scripts/graph-update.sh scripts/graph-query.sh'; else gscripts='scripts/graphity-ingest.sh scripts/graphity-query.sh'; fi
+for f in $gscripts; do
+ if [ -e "$root/$f" ]; then echo "ada: $f"; else echo "WARN: $f tidak tersedia (graph_tool=$gt)"; fi
+done
+extra=graphity-mcp; [ "$gt" = graphify ] && extra=
+for tool in openspec "$gt" $extra gh glab; do if command -v "$tool" >/dev/null 2>&1; then echo "$tool: $(command -v "$tool")"; else echo "WARN: $tool tidak ditemukan"; fi; done
 if [ -f "$root/.gitmodules" ]; then git -C "$root" submodule status || echo 'WARN: status submodule gagal'; fi
 repos=()
 if [ -f "$root/LEAN-PROFILE.md" ]; then

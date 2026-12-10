@@ -1,7 +1,7 @@
 # Peta skill
 
 - OpenSpec: `openspec-propose`, `openspec-update-change`, `openspec-apply-change`, `openspec-archive-change`, `openspec-sync-specs` sesuai tahap; explore pada ide bila OpenSpec disebut eksplisit.
-- graphify: konteks dan dampak sebelum membaca sumber.
+- graphity (default) atau graphify sesuai `graph_tool`: konteks dan dampak sebelum membaca sumber.
 - Superpowers: `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`.
 - Matt Pocock: `grill-with-docs`, `grilling`, `domain-modeling` untuk requirement dan istilah.
 - Addy: `security-and-hardening`, `doubt-driven-development`, `code-review-and-quality` sesuai risiko/review.
@@ -11,7 +11,7 @@ Jangan gunakan skill pihak ketiga `brainstorming`, `writing-plans`, `executing-p
 
 | Skill | Kapan | Jalur |
 |---|---|---|
-| graphify | Konteks dan dampak | Keduanya |
+| graphity (atau graphify) | Konteks dan dampak | Keduanya |
 | openspec-propose/update/apply/archive/sync | Tahapan change | Lean |
 | openspec-explore | Ide dengan OpenSpec disebut | Normal, tanpa change/goal |
 | grilling, grill-with-docs, domain-modeling | Requirement dan istilah | Keduanya |
@@ -28,4 +28,4 @@ Saat goal aktif, second opinion, security Ask First, pengecualian TDD untuk memi
 
 ## Pemasangan
 
-`scripts/lean-prepare.sh` menjalankan `openspec init` (bila CLI ada dan `openspec/` belum ada), menyalin skill graphify dari paketnya, dan menawarkan pemasangan graphify CLI (`uv tool install graphifyy` atau `pipx install graphifyy`, default tidak). CLI openspec tidak dipasang otomatis: nama paketnya belum diverifikasi, jadi hanya TODO ke https://github.com/Fission-AI/OpenSpec. Sepuluh skill pendukung disalin secara default (satu konfirmasi, default ya) dari `--skills-from <dir>` atau induk folder skill, bila belum ada di target, plus `_third-party/` dan symlink Claude; `blocked-resolver` dirender dari templat (`templates/skills/blocked-resolver/SKILL.md.tmpl`) dengan nilai profil. Sumber: obra/superpowers, addyosmani/agent-skills, mattpocock/skills; `blocked-resolver` berasal dari workspace sumber. Rincian dan default `--yes`: [adopsi](adoption.md).
+`scripts/lean-prepare.sh` menjalankan `openspec init` (bila CLI ada dan `openspec/` belum ada), menyalin skill graphify dari paketnya (hanya bila `graph_tool: graphify`), dan menawarkan pemasangan graphify CLI (`uv tool install graphifyy` atau `pipx install graphifyy`, default tidak). CLI openspec tidak dipasang otomatis: nama paketnya belum diverifikasi, jadi hanya TODO ke https://github.com/Fission-AI/OpenSpec. Sepuluh skill pendukung disalin secara default (satu konfirmasi, default ya) dari `--skills-from <dir>` atau induk folder skill, bila belum ada di target, plus `_third-party/` dan symlink Claude; `blocked-resolver` dirender dari templat (`templates/skills/blocked-resolver/SKILL.md.tmpl`) dengan nilai profil. Sumber: obra/superpowers, addyosmani/agent-skills, mattpocock/skills; `blocked-resolver` berasal dari workspace sumber. Rincian dan default `--yes`: [adopsi](adoption.md).
