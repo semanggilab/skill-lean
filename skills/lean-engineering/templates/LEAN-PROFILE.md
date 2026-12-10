@@ -29,6 +29,7 @@ model_candidates:
 handoff_limit: 3
 goal_limits: {same_failure: 3, turns: 25}
 model_pool: .agents/model-pool.json
+usage_command: python3 -I .agents/skills/lean-engineering/scripts/usage.py --provider all # opsional; sisa kuota provider untuk memeringkat kandidat setara
 graph_tool: graphity # graphity (default) | graphify; menentukan skrip graf dan graph_commands bawaan
 graph_commands: {update: scripts/graphity-ingest.sh, query: scripts/graphity-query.sh}
 ```

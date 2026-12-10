@@ -990,6 +990,7 @@ class Prepare:
             'handoff_limit': 3,
             'goal_limits': {'same_failure': 3, 'turns': 25},
             'model_pool': '.agents/model-pool.json',
+            'usage_command': 'python3 -I .agents/skills/lean-engineering/scripts/usage.py --provider all',
             'graph_tool': graph_tool,
             'graph_commands': dict(GRAPHITY_COMMANDS if graph_tool == 'graphity' else GRAPH_COMMANDS),
         }

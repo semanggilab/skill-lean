@@ -28,7 +28,11 @@ esac
 [[ -f $root/.graphity.yaml ]] || graphity init --repo-root "$root"
 # Graphity menyimpan satu graf (.graphity/graph.db) untuk docs dan kode:
 # mode docs memperbarui hanya docs; mode code/full/all membangun keduanya.
+# Kait opsional proyek: requirement dibuat sebelum index; schema (http_routes, tables) sesudahnya,
+# karena index menghapus keluaran schema dan schema-index tidak mengikuti symlink repo anak.
+[[ -f $root/scripts/graphity-requirements.py ]] && python3 -I "$root/scripts/graphity-requirements.py" --root "$root"
 case "$mode" in
  docs) graphity index --repo-root "$root" --docs-only ${extra[@]+"${extra[@]}"} ;;
- *) graphity index --repo-root "$root" ${extra[@]+"${extra[@]}"} ;;
+ *) graphity index --repo-root "$root" ${extra[@]+"${extra[@]}"}
+    [[ -x $root/scripts/graphity-schema-index.sh ]] && "$root/scripts/graphity-schema-index.sh" ;;
 esac

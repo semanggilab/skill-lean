@@ -8,7 +8,7 @@ Cadangan hanya untuk menyusun arsitektur atau atas permintaan eksplisit. High bo
 
 Provider ekuivalen dapat memakai ID berprefiks dan nama opsi effort berbeda; verifikasi keduanya secara eksplisit. Perpindahan provider tetap handoff walau keluarga model sama. Saat limit dan pemilik meminta pindah, pilih kandidat selevel, bukan cadangan. Batas handoff antar provider default 3 per change/pekerjaan; handoff berikutnya dilarang. Pergantian model dalam sesi dan keluarga dengan konteks utuh tidak dihitung. Sebelum handoff simpan tasks, run-log dan WIP tervalidasi; sesi baru rekonsiliasi state, bukan hanya ingatan.
 
-Pool `.agents/model-pool.json` (atau profil): satu entri per subagen aktif berisi id, model, effort, holder, class, started_at, updated_at; lepaskan saat selesai, prune setelah 24 jam. Buang kandidat yang terkena limit, pilih beban aktif terendah, seri pilih keluarga berbeda dari orkestrator, lalu pilih bebas dan catat alasan. Filter ketersediaan dan reviu dulu. Satu kandidat class tertinggi menjalankan seluruh batch; bila limit pindahkan sisa ke kandidat selevel. Pool tak terbaca/ditulis: lanjutkan aturan biasa dan sebutkan.
+Pool `.agents/model-pool.json` (atau profil): satu entri per subagen aktif berisi id, model, effort, holder, class, started_at, updated_at; lepaskan saat selesai, prune setelah 24 jam. Buang kandidat yang terkena limit, lalu pilih menurut [sisa kuota](#sisa-kuota-dan-batas-paralel), seri pilih keluarga berbeda dari orkestrator, lalu pilih bebas dan catat alasan. Filter ketersediaan dan reviu dulu. Satu kandidat class tertinggi menjalankan seluruh batch; bila limit pindahkan sisa ke kandidat selevel. Pool tak terbaca/ditulis: lanjutkan aturan biasa dan sebutkan.
 
 Reviu independen class sama dan keluarga berbeda dari penulis; bila tak tersedia, umumkan satu-model. Dua kegagalan sama naik satu class; high gagal dua kali pada tier medium: berhenti dan tanya, cadangan perlu izin eksplisit. Tiga kegagalan sama tetap BLOCKED. Kalibrasi class dari dampak dan hasil nyata, jangan turunkan class tanpa keputusan pemilik. Run-log mencatat class task/sub, alasan deteksi, model/effort, hasil, verifikasi, intervensi dan handoff bernomor.
 
@@ -38,8 +38,20 @@ Switch in-session dengan konteks utuh tidak dihitung sebagai handoff; pindah pro
 Pool array JSON: `id`, `model`, `effort`, `holder`, `class`, `started_at`, `updated_at`. `scripts/model-pool.sh` menyediakan acquire, touch, list, release dan prune; touch berkala, lepaskan saat selesai; lebih dari 24 jam boleh dipangkas.
 
 1. Saring ketersediaan, ketentuan reviewer dan limit.
-2. Pilih beban aktif terendah.
+2. Urutkan kandidat setara menurut sisa kuota (lihat bawah); isi kandidat teratas sampai 3 task paralel aktif di pool, baru pindah ke kandidat setara berikutnya. Sisa kuota tak tersedia: pakai beban aktif terendah.
 3. Seri: pilih keluarga berbeda dari orkestrator.
 4. Masih seri: pilih dan catat alasan.
 
 Satu pemenang class tertinggi menjalankan batch; bila limit, sisa berpindah ke kandidat selevel. Pool tidak tersedia: lanjut aturan biasa dan ungkapkan. Dua kegagalan sama naik class; high gagal dua kali pada tier medium berhenti dan tanya. Tiga kegagalan sama menjadi BLOCKED. Run-log mencatat semua pemilihan, deteksi, verifikasi, intervensi dan nomor handoff.
+
+## Sisa kuota dan batas paralel
+
+Bila profil menetapkan `usage_command` (bawaan: `python3 -I .agents/skills/lean-engineering/scripts/usage.py --provider all`; skrip bagian skill ini, read-only, exit 1 bila ada provider gagal), jalankan sekali per keputusan pembagian beban pada kandidat setara dan baca sisa jendela 5-jam dan mingguan tiap provider. Aturan:
+
+1. Hanya memeringkat kandidat yang sudah lolos class, reviewer dan limit; sisa kuota bukan alasan menurunkan class.
+2. Sisa kuota kandidat = yang lebih kecil antara sisa 5-jam dan sisa mingguan providernya (jendela yang paling dulu membatasi). Peringkat tertinggi = sisa terbesar.
+3. Kandidat teratas menerima task baru sampai ada 3 task paralel aktif atas namanya di pool; task ke-4 dan seterusnya pindah ke kandidat setara berikutnya menurut peringkat yang sama.
+4. Aturan ini berlaku per task terpisah. Sub-agen yang dibuat dalam satu task (multi-sub-agen) tidak dipecah dan tetap memakai model task itu.
+5. Provider tanpa data (provider tak didukung, status `error`, atau nilai `null`) tidak dibuang dan tidak dianggap 0% terpakai; peringkatkan setelah yang berdata, lalu pakai beban aktif terendah. `usage_command` gagal atau tak ada: aturan beban biasa dan sebutkan.
+6. Hasil `usage_command` adalah snapshot; ulangi bila lebih dari kira-kira 15 menit atau setelah handoff/limit. Jangan polling.
+7. Catat di run-log perintah, ringkasan sisa tiap kandidat, pemenang, dan jumlah paralel aktif.

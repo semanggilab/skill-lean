@@ -41,7 +41,7 @@ Push langsung ke cabang terproteksi: tidak pernah. Approve/merge: tidak pernah, 
 
 ## Kandidat model
 
-Pakai tabel `model_candidates` profil untuk kandidat, effort, dan pasangan reviewer lintas keluarga. Kandidat cadangan hanya untuk arsitektur atau permintaan eksplisit; class high boleh memakai tier medium bila profil menyatakannya.
+Pakai tabel `model_candidates` profil untuk kandidat, effort, dan pasangan reviewer lintas keluarga. Antar kandidat setara, utamakan yang sisa kuota 5-jam dan mingguannya terbesar (`usage_command`) sampai 3 task paralel, lalu pindah ([model-effort](references/model-effort.md#sisa-kuota-dan-batas-paralel)); multi-sub-agen dalam satu task tetap satu model. Kandidat cadangan hanya untuk arsitektur atau permintaan eksplisit; class high boleh memakai tier medium bila profil menyatakannya.
 
 ## Aturan keras
 
@@ -105,6 +105,7 @@ Pakai tabel `model_candidates` profil untuk kandidat, effort, dan pasangan revie
 | [adopt](scripts/adopt-child-repo.sh) | merencanakan atau menyalin templat anak |
 | [resume](scripts/resume-goal.sh) | memulihkan pekerjaan setelah gangguan |
 | [pool](scripts/model-pool.sh) | mencatat dan mengunci beban model |
+| [usage](scripts/usage.py) | sisa kuota 5-jam dan mingguan Codex, Claude Code, Z.AI GLM (read-only; `--json`); dasar peringkat kandidat setara |
 
 Perintah yang belum dikonfigurasi atau alat yang dilewati bukan bukti acceptance.
 
