@@ -4,7 +4,7 @@
 
 Gunakan tabel `model_candidates` profil untuk kandidat dan pasangan reviewer lintas keluarga.
 
-Cadangan hanya untuk menyusun arsitektur atau atas permintaan eksplisit. High boleh memakai tier medium bila profil menyatakan, tanpa mengurangi verifikasi. Orkestrator bekerja sendiri hanya bila memenuhi kandidat class/effort dan menang pembagian beban; selain itu delegate dengan target dan opsi effort eksplisit, bila harness dan otorisasi mengizinkan. T3: periksa `orchestrator_capabilities` sebelum delegate pertama, ulangi setelah error/pergantian provider, pilih hanya enabled dan `canRunChildTask`; lainnya periksa model, provider dan effort tersedia. Tidak ada kandidat medium/high: berhenti dan tanya; low boleh dikerjakan orkestrator. Kegagalan kuota/auth: pilih kandidat selevel lain.
+Cadangan hanya untuk menyusun arsitektur atau atas permintaan eksplisit. Riset atau review untuk keputusan arsitektur berisiko di Normal bukan penyusunan arsitektur; cadangan tetap perlu permintaan eksplisit. Nama kandidat profil (mis. `Sonnet-5.5`) dipetakan ke alias atau ID harness (mis. `sonnet`) secara eksplisit; bila pemetaan tidak pasti, tanya atau umumkan. High boleh memakai tier medium bila profil menyatakan, tanpa mengurangi verifikasi. Orkestrator bekerja sendiri hanya bila memenuhi kandidat class/effort dan menang pembagian beban; selain itu delegate dengan target dan opsi effort eksplisit, bila harness dan otorisasi mengizinkan. T3: periksa `orchestrator_capabilities` sebelum delegate pertama, ulangi setelah error/pergantian provider, pilih hanya enabled dan `canRunChildTask`; lainnya periksa model, provider dan effort tersedia. Tidak ada kandidat medium/high: berhenti dan tanya; low boleh dikerjakan orkestrator. Kegagalan kuota/auth: pilih kandidat selevel lain.
 
 Provider ekuivalen dapat memakai ID berprefiks dan nama opsi effort berbeda; verifikasi keduanya secara eksplisit. Perpindahan provider tetap handoff walau keluarga model sama. Saat limit dan pemilik meminta pindah, pilih kandidat selevel, bukan cadangan. Batas handoff antar provider default 3 per change/pekerjaan; handoff berikutnya dilarang. Pergantian model dalam sesi dan keluarga dengan konteks utuh tidak dihitung. Sebelum handoff simpan tasks, run-log dan WIP tervalidasi; sesi baru rekonsiliasi state, bukan hanya ingatan.
 
@@ -26,14 +26,17 @@ Hasil deteksi ulang sub-tugas wajib ditulis di brief subagen dan run-log. Bila h
 
 ## Delegasi per harness
 
-- T3: `orchestrator_capabilities` sebelum delegate pertama, ulang setelah error atau perubahan provider; `delegate_task` dengan `target.providerInstanceId`, `target.model`, dan `target.options` eksplisit. Default katalog dapat melanggar effort tabel.
+- Hanya bila harness adalah T3 Code: `orchestrator_capabilities` sebelum delegate pertama, ulang setelah error atau perubahan provider; `delegate_task` dengan `target.providerInstanceId`, `target.model`, dan `target.options` eksplisit. Default katalog dapat melanggar effort tabel.
 - Claude: `Agent` dengan parameter `model`; periksa effort dan ketersediaan.
 - Codex: `spawn_agent` dengan model dan effort eksplisit bila diperlukan dan diizinkan.
+- Harness lain (mis. Kilo, Cursor, Gemini CLI): pakai mekanisme subagen native harness itu dengan model dan effort eksplisit; bila tidak ada mekanisme delegasi, jangan mengarang perintah: umumkan, kerjakan hanya bila sesi memenuhi kandidat class, selain itu tanya.
 - Provider ekuivalen: misalnya model ber-ID prefix provider lain dapat memakai opsi `effort`, bukan `thought_level`. Verifikasi ID dan nama opsi; model tanpa opsi effort yang diperlukan tidak memenuhi syarat.
 
 ## Perpindahan dan pool
 
 Switch in-session dengan konteks utuh tidak dihitung sebagai handoff; pindah provider membuat sesi baru dengan handoff berbudget terbatas dan tanpa jaminan seluruh lampiran/state native ikut. Simpan task, run-log, bukti dan commit WIP tervalidasi dulu; penerima rekonsiliasi. Handoff maksimum sesuai profil, default tiga.
+
+Di jalur Normal pool tetap dipakai saat mendelegasikan (acquire/release), tetapi tanpa change OpenSpec, goal, loop ReAct, label task atau run-log.
 
 Pool array JSON: `id`, `model`, `effort`, `holder`, `class`, `started_at`, `updated_at`. `scripts/model-pool.sh` menyediakan acquire, touch, list, release dan prune; touch berkala, lepaskan saat selesai; lebih dari 24 jam boleh dipangkas.
 
